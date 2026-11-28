@@ -12,7 +12,7 @@ const BlogPage = () => {
 
   // Search & Filter states
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState("All");
+  const [selectedFilter, setSelectedFilter] = useState("All");
 
   // Pagination states
   const [currentPage, setCurrentPage] = useState(1);
@@ -34,19 +34,32 @@ const BlogPage = () => {
     }
   };
 
-  // Get unique categories dynamically from database articles
-  const categories = ["All", ...new Set(blogs.map(post => post.subtitle).filter(Boolean))];
+  const filterOptions = ["All", "Recent", "Old"];
 
-  // Filter blogs based on Search Query & Selected Category
-  const filteredBlogs = blogs.filter(post => {
-    const plainText = getPlainText(post.content || "").toLowerCase();
-    const matchesSearch = 
-      post.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
-      plainText.includes(searchQuery.toLowerCase());
-    
-    const matchesCategory = selectedCategory === "All" || post.subtitle === selectedCategory;
-    return matchesSearch && matchesCategory;
-  });
+  const getPostTimestamp = (post) => {
+    const dateValue = post.created_at || post.createdAt;
+    const timestamp = dateValue ? new Date(dateValue).getTime() : 0;
+    return Number.isNaN(timestamp) ? 0 : timestamp;
+  };
+
+  // Filter and sort blogs based on Search Query & Selected Filter
+  const filteredBlogs = blogs
+    .filter((post) => {
+      const plainText = getPlainText(post.content || "").toLowerCase();
+      return (
+        post.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        plainText.includes(searchQuery.toLowerCase())
+      );
+    })
+    .sort((a, b) => {
+      if (selectedFilter === "Recent") {
+        return getPostTimestamp(b) - getPostTimestamp(a);
+      }
+      if (selectedFilter === "Old") {
+        return getPostTimestamp(a) - getPostTimestamp(b);
+      }
+      return 0;
+    });
 
   // Pagination Calculations for filtered list
   const indexOfLastBlog = currentPage * blogsPerPage;
@@ -59,9 +72,9 @@ const BlogPage = () => {
     window.scrollTo({ top: 350, behavior: 'smooth' });
   };
 
-  const handleCategoryChange = (category) => {
-    setSelectedCategory(category);
-    setCurrentPage(1); // Reset page on category change
+  const handleFilterChange = (filter) => {
+    setSelectedFilter(filter);
+    setCurrentPage(1); // Reset page on filter change
   };
 
   const handleSearchChange = (e) => {
@@ -101,20 +114,20 @@ const BlogPage = () => {
         </div>
       </section>
 
-      {/* Category Navigation Bar */}
+      {/* Filter Navigation Bar */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8">
         <div className="flex flex-wrap justify-center gap-2 pb-2 border-b border-slate-100">
-          {categories.map((category) => (
+          {filterOptions.map((filter) => (
             <button
-              key={category}
-              onClick={() => handleCategoryChange(category)}
+              key={filter}
+              onClick={() => handleFilterChange(filter)}
               className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold tracking-wide transition-all duration-200 border ${
-                selectedCategory === category
+                selectedFilter === filter
                   ? "bg-[#FF2A6D] text-white border-transparent shadow-sm"
                   : "bg-white border-slate-200 text-slate-600 hover:border-slate-300"
               }`}
             >
-              {category}
+              {filter}
             </button>
           ))}
         </div>
@@ -237,7 +250,7 @@ const BlogPage = () => {
           ) : (
             <div className="text-center py-20 bg-white border border-slate-100 rounded-3xl shadow-sm max-w-md mx-auto">
               <h3 className="text-lg font-bold text-slate-800 mb-2">No Articles Found</h3>
-              <p className="text-sm text-slate-500">Try modifying your search query or selecting a different category.</p>
+              <p className="text-sm text-slate-500">Try modifying your search query or selecting a different filter.</p>
             </div>
           )}
         </div>

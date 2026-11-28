@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { getSuggestedMatches } from "../services/chatApi";
 import api from "../services/api"; 
 import ImageModal from "../comman/ImageModal";
+import DistanceBadge from "../comman/DistanceBadge";
 import { useUserProfile } from "../context/UseProfileContext";
 import { genderFilterNote } from "../../utils/genderPreference";
 import PlanRestrictionModal from "../comman/PlanRestrictionModal";
@@ -589,11 +590,18 @@ export default function MatchesPage() {
 
                       {/* Details Meta */}
                       <div className="space-y-1.5 text-xs text-slate-500 border-t border-slate-100 pt-3">
-                        {location !== "Location not set" && (
-                          <p className="flex items-center gap-1.5 truncate">
-                            <i className="fa-solid fa-location-dot text-slate-400 w-4 text-center"></i>
-                            <span>{location}</span>
-                          </p>
+                        {(location !== "Location not set" || match.distance_meters != null) && (
+                          <div className="flex items-center justify-between gap-2">
+                            {location !== "Location not set" ? (
+                              <p className="flex items-center gap-1.5 min-w-0 truncate">
+                                <i className="fa-solid fa-location-dot text-slate-400 w-4 text-center shrink-0"></i>
+                                <span className="truncate">{location}</span>
+                              </p>
+                            ) : (
+                              <span />
+                            )}
+                            <DistanceBadge distanceMeters={match.distance_meters} />
+                          </div>
                         )}
 
                         {match.company && (
