@@ -14,6 +14,7 @@ import { useUserProfile } from "../context/UseProfileContext";
 import { genderFilterNote } from "../../utils/genderPreference";
 import PlanRestrictionModal from "../comman/PlanRestrictionModal";
 import ProfileCompletenessBar from "../comman/ProfileCompletenessBar";
+import DistanceBadge from "../comman/DistanceBadge";
 import { GHOSTING_OPEN_EVENT, GHOSTING_RESOLVED_EVENT } from "../dashboard/GhostingAlertModal";
 import { 
   HiHeart, 
@@ -796,10 +797,13 @@ export default function AISuggestions() {
                               {match.name}
                             </h4>
                             <p className="text-indigo-600 text-xs font-bold uppercase tracking-wider leading-tight">{match.profession}</p>
-                            <p className="text-slate-400 text-xs mt-1.5 flex items-center gap-1">
-                              <HiLocationMarker className="w-3.5 h-3.5 text-rose-500" />
-                              <span>{match.city}</span>
-                            </p>
+                            <div className="flex flex-wrap items-center gap-2 mt-1.5">
+                              <p className="text-slate-400 text-xs flex items-center gap-1">
+                                <HiLocationMarker className="w-3.5 h-3.5 text-rose-500" />
+                                <span>{match.city}</span>
+                              </p>
+                              <DistanceBadge distanceMeters={match.distance_meters} />
+                            </div>
                           </div>
                         </div>
 

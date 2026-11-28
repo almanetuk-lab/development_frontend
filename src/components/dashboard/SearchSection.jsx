@@ -6,6 +6,7 @@ import { useUserProfile } from "../context/UseProfileContext";
 import PlanRestrictionModal from "../comman/PlanRestrictionModal";
 import Pagination from "../comman/Pagination";
 import ActiveFilterChips from "../comman/ActiveFilterChips";
+import DistanceBadge from "../comman/DistanceBadge";
 import { useUrlState } from "../../hooks/useUrlState";
 import { useSearchQuery } from "../../hooks/useSearchQuery";
 import { useDebouncedUrlField } from "../../hooks/useDebouncedUrlField";
@@ -563,6 +564,7 @@ export default function AdvancedSearch() {
                                     {person.experience} yrs exp
                                   </span>
                                 )}
+                                <DistanceBadge distanceMeters={person.distance_meters} />
                               </div>
                             </div>
                           </div>
@@ -572,15 +574,6 @@ export default function AdvancedSearch() {
                               {person.about || "No profile description provided."}
                             </p>
                           </div>
-
-                          {person.distance_meters != null && (
-                            <div className="mt-3 text-[11px] font-bold text-indigo-700 bg-indigo-50/50 border border-indigo-100 rounded-lg py-1.5 px-3 flex items-center justify-between">
-                              <span className="flex items-center gap-1">
-                                <i className="fa-solid fa-road text-indigo-400"></i> Distance
-                              </span>
-                              <span>{(person.distance_meters / 1000).toFixed(1)} km away</span>
-                            </div>
-                          )}
 
                           <div className="border-t border-slate-100 pt-4 mt-4 flex gap-2">
                             <button

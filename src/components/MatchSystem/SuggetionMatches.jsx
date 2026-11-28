@@ -4,7 +4,8 @@ import { getSuggestedMatches } from "../services/chatApi";
 import { useUserProfile } from "../context/UseProfileContext";
 import { genderFilterNote } from "../../utils/genderPreference";
 import api from "../services/api"; 
-import { FiMapPin, FiRefreshCw, FiArrowRight } from "react-icons/fi"; 
+import { FiMapPin, FiRefreshCw, FiArrowRight } from "react-icons/fi";
+import DistanceBadge from "../comman/DistanceBadge";
 
 const SuggestedMatches = () => {
   const navigate = useNavigate();
@@ -351,9 +352,12 @@ const SuggestedMatches = () => {
                       {fullName}
                     </h4>
                     <p className="text-xs text-slate-500 font-medium truncate">{profession}</p>
-                    <div className="flex items-center text-slate-400 text-xs mt-0.5 font-medium truncate">
-                      <FiMapPin className="w-3 h-3 text-slate-400 shrink-0 mr-1" />
-                      <span>{city}</span>
+                    <div className="flex flex-wrap items-center gap-2 text-slate-400 text-xs mt-0.5 font-medium">
+                      <span className="flex items-center truncate">
+                        <FiMapPin className="w-3 h-3 text-slate-400 shrink-0 mr-1" />
+                        <span className="truncate">{city}</span>
+                      </span>
+                      <DistanceBadge distanceMeters={user.distance_meters} />
                     </div>
                   </div>
 
