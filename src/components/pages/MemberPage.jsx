@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../services/api";
 import ImageModal from "../comman/ImageModal";
+import DistanceBadge from "../comman/DistanceBadge";
 import Pagination from "../comman/Pagination";
 import ActiveFilterChips from "../comman/ActiveFilterChips";
 import { useUserProfile } from "../context/UseProfileContext";
@@ -318,9 +319,12 @@ const MemberPage = () => {
                           </div>
                         </div>
 
-                        <div className="text-xs text-slate-500 border-t border-slate-100 pt-3 flex items-center gap-1.5 truncate">
-                          <i className="fa-solid fa-location-dot text-slate-400 w-4 text-center"></i>
-                          <span>{displayCity}</span>
+                        <div className="text-xs text-slate-500 border-t border-slate-100 pt-3 flex items-center justify-between gap-2">
+                          <span className="flex items-center gap-1.5 min-w-0 truncate">
+                            <i className="fa-solid fa-location-dot text-slate-400 w-4 text-center shrink-0"></i>
+                            <span className="truncate">{displayCity}</span>
+                          </span>
+                          <DistanceBadge distanceMeters={member.distance_meters} />
                         </div>
 
                         <div className="flex gap-2 pt-2 border-t border-slate-100">

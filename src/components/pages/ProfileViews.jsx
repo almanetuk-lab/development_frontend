@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import profileViewApi from "../services/profileViewApi";
+import DistanceBadge from "../comman/DistanceBadge";
 
 const ProfileViews = () => {
   const location = useLocation();
@@ -289,6 +290,7 @@ const ProfileViews = () => {
                                   {viewer.profession}
                                 </p>
                               )}
+                              <DistanceBadge distanceMeters={viewer.distance_meters} className="mt-1.5" />
                               {/* Debug info */}
                               <p className="text-xs text-gray-400 mt-1">
                                 ID:{" "}
