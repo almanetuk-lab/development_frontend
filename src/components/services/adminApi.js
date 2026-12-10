@@ -97,6 +97,9 @@ export const adminAPI = {
 updateMemberApproval: (data) =>
   api.put('/api/settings/update-member-approval', data),
 
+  getMyMatchesConfig: () => api.get('/api/settings/my-matches-config'),
+  updateMyMatchesConfig: (data) => api.put('/api/settings/my-matches-config', data),
+
   // Get Audit Logs
   getAuditLogs: (params) => api.get('/api/admin/audit-logs', { params }),
 

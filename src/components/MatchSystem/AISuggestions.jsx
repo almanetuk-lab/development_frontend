@@ -10,6 +10,8 @@ import {
 } from "../services/chatApi";
 import api from "../services/api";
 import SpiderGraph from "./SpiderGraph";
+import DCRSummaryGraph from "./DCRSummaryGraph";
+import { analyzeDCRSession } from "./dcrSummaryUtils";
 import { useUserProfile } from "../context/UseProfileContext";
 import { genderFilterNote } from "../../utils/genderPreference";
 import PlanRestrictionModal from "../comman/PlanRestrictionModal";
@@ -40,6 +42,8 @@ import {
   HiUser,
   HiChevronLeft,
   HiChevronRight,
+  HiChevronDown,
+  HiChevronUp,
   HiClock,
   HiFilter,
   HiChatAlt2,
@@ -1085,6 +1089,8 @@ function RecommendationPill({ recommendation }) {
 }
 
 function HandshakeResultModal({ match, session, onClose }) {
+  const [showFullReport, setShowFullReport] = useState(false);
+
   const cm   = session?.compatibility_markers || {};
   const ss   = session?.stressSynchronization || session?.stress_synchronization || {};
   const pv   = session?.privacyVerification || session?.privacy_verification || {};
@@ -1093,10 +1099,10 @@ function HandshakeResultModal({ match, session, onClose }) {
   const cs   = session?.conflictSimulation || session?.conflict_simulation || {};
   const busy = Array.isArray(ss.busy_overlap) ? ss.busy_overlap : [];
 
-  const scores = Object.values(cm).filter(v => typeof v === "number");
-  const overall = scores.length
-    ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length)
-    : null;
+  const summaryMetrics = analyzeDCRSession(session);
+  const overall = typeof ar.overall_score === "number"
+    ? Math.round(ar.overall_score)
+    : summaryMetrics.overallScore;
 
   return (
     <div
@@ -1129,7 +1135,7 @@ function HandshakeResultModal({ match, session, onClose }) {
           </div>
 
           {overall !== null && (
-            <div className="ml-auto flex items-center gap-2 bg-indigo-50/50 px-3.5 py-1.5 rounded-2xl border border-indigo-100/60">
+            <div className="ml-auto mr-9 flex items-center gap-2 bg-indigo-50/50 px-3.5 py-1.5 rounded-2xl border border-indigo-100/60">
               <div className="text-right">
                 <div className="text-[8px] font-black uppercase tracking-wider text-slate-500">Overall score</div>
                 <div className="text-xs text-slate-400 leading-none">Dual-Twin sync</div>
@@ -1140,7 +1146,45 @@ function HandshakeResultModal({ match, session, onClose }) {
         </div>
 
         {/* Scrollable Report Body */}
-        <div className="p-6 overflow-y-auto space-y-6 flex-1 bg-slate-50/50">
+        <div className="p-6 overflow-y-auto space-y-5 flex-1 bg-slate-50/50">
+
+          {/* Hero Visual Summary Graph */}
+          <DCRSummaryGraph
+            session={session}
+            GradeBadge={AuditGradeBadge}
+            RecommendationPill={RecommendationPill}
+          />
+
+          {/* Toggle for Full 6-Section Detailed Report */}
+          <button
+            type="button"
+            onClick={() => setShowFullReport((prev) => !prev)}
+            aria-expanded={showFullReport}
+            className="w-full flex items-center justify-between px-4 py-3 bg-white hover:bg-slate-50 border border-slate-200 rounded-2xl shadow-sm transition-colors duration-150 group"
+          >
+            <div className="flex items-center gap-2.5 text-left">
+              <HiDocumentReport className="w-5 h-5 text-indigo-600 flex-shrink-0" />
+              <div>
+                <div className="text-xs sm:text-sm font-extrabold text-slate-800">
+                  {showFullReport ? "Hide Full Detailed Report" : "Show Full Detailed Report"}
+                </div>
+                <div className="text-[11px] text-slate-400">
+                  6 modules: Alignment, Stress Sync, Privacy, Structural Audit, Dialogue &amp; Conflict
+                </div>
+              </div>
+            </div>
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-bold group-hover:bg-indigo-100 transition-colors">
+              <span>{showFullReport ? "Collapse" : "Expand"}</span>
+              {showFullReport ? (
+                <HiChevronUp className="w-4 h-4" />
+              ) : (
+                <HiChevronDown className="w-4 h-4" />
+              )}
+            </span>
+          </button>
+
+          {showFullReport && (
+            <div className="space-y-6">
 
           {/* Section 1: AI Compatibility Metrics */}
           <section className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
@@ -1447,6 +1491,9 @@ function HandshakeResultModal({ match, session, onClose }) {
               </div>
             ) : <p className="text-xs text-slate-400 text-center py-4">Conflict simulation results not calculated.</p>}
           </section>
+
+            </div>
+          )}
 
         </div>
 
