@@ -14,6 +14,11 @@ import DCRSummaryGraph from "./DCRSummaryGraph";
 import { analyzeDCRSession } from "./dcrSummaryUtils";
 import { useUserProfile } from "../context/UseProfileContext";
 import { genderFilterNote } from "../../utils/genderPreference";
+import {
+  DEFAULT_PILLAR_WEIGHTS,
+  arePillarWeightsDefault,
+  rebalancePillarWeights,
+} from "../../utils/pillarWeights";
 import PlanRestrictionModal from "../comman/PlanRestrictionModal";
 import ProfileCompletenessBar from "../comman/ProfileCompletenessBar";
 import DistanceBadge from "../comman/DistanceBadge";
@@ -64,6 +69,43 @@ const PRIORITY_CHIPS = [
   { id: "long_term_stability", label: "Long-Term Stability", icon: HiHome, dotBg: "bg-rose-500", iconColor: "text-rose-500", ring: "ring-rose-200", bg: "bg-rose-50/50", text: "text-rose-800", border: "border-rose-200" },
 ];
 
+// ── Three Compatibility Radar Pillars (linked 100% sliders) ───────────────
+const PILLAR_SLIDERS = [
+  {
+    id: "professional_alignment",
+    label: "Professional Alignment",
+    shortLabel: "Professional",
+    description: "Career drive, tier & work intensity",
+    icon: HiBriefcase,
+    iconColor: "text-violet-600",
+    barClass: "bg-violet-500",
+    accentClass: "accent-violet-600",
+    badgeClass: "bg-violet-50 text-violet-700 border-violet-200",
+  },
+  {
+    id: "lifestyle_sync",
+    label: "Lifestyle Sync",
+    shortLabel: "Lifestyle",
+    description: "Daily rhythm, social energy & pace",
+    icon: HiSparkles,
+    iconColor: "text-emerald-600",
+    barClass: "bg-emerald-500",
+    accentClass: "accent-emerald-600",
+    badgeClass: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  },
+  {
+    id: "emotional_readiness",
+    label: "Emotional Readiness",
+    shortLabel: "Emotional",
+    description: "Resilience, intent & calm connection",
+    icon: HiHeart,
+    iconColor: "text-rose-600",
+    barClass: "bg-rose-500",
+    accentClass: "accent-rose-600",
+    badgeClass: "bg-rose-50 text-rose-700 border-rose-200",
+  },
+];
+
 export default function AISuggestions() {
   const navigate = useNavigate();
   const { profile, activePlan, planLoading, isFeatureAllowed } = useUserProfile();
@@ -85,6 +127,7 @@ export default function AISuggestions() {
   // ── Refinement state ────────────────────────────────────────
   const [selectedPriorities, setSelectedPriorities] = useState([]);
   const [rawQuery, setRawQuery] = useState("");
+  const [pillarWeights, setPillarWeights] = useState(DEFAULT_PILLAR_WEIGHTS);
   const [refinementLoading, setRefinementLoading] = useState(false);
   const [activeSession, setActiveSession] = useState(null);
   const [refinementMeta, setRefinementMeta] = useState(null);
@@ -137,6 +180,7 @@ export default function AISuggestions() {
         setActiveSession(data.session);
         setSelectedPriorities(data.session.selected_priorities || []);
         setRawQuery(data.session.raw_query || "");
+        setPillarWeights(data.session.pillar_weights || DEFAULT_PILLAR_WEIGHTS);
         setShowCard(false); // Collapse if already active
       }
     } catch (err) {
@@ -184,22 +228,30 @@ export default function AISuggestions() {
     });
   };
 
-  // A search needs at least one pillar or a description (mirrors the backend's MIN_QUERY_LENGTH).
+  const handlePillarSliderChange = (pillarId, rawValue) => {
+    setPillarWeights((prev) => rebalancePillarWeights(prev, pillarId, rawValue));
+  };
+
+  // A search needs at least one pillar chip, customized pillar weights, or a description.
   const trimmedQuery = rawQuery.trim();
-  const canApplyRefinement = selectedPriorities.length > 0 || trimmedQuery.length >= MIN_QUERY_LENGTH;
+  const hasCustomPillarWeights = !arePillarWeightsDefault(pillarWeights);
+  const canApplyRefinement =
+    selectedPriorities.length > 0 ||
+    trimmedQuery.length >= MIN_QUERY_LENGTH ||
+    hasCustomPillarWeights;
 
   // ── Apply refinement ──────────────────────────────────────────
   const handleApplyRefinement = async () => {
     if (!canApplyRefinement) return;
     try {
       setRefinementLoading(true);
-      console.log("🔮 Applying refinement:", selectedPriorities, trimmedQuery);
-      const result = await setRefinedQuery(selectedPriorities, trimmedQuery);
+      console.log("🔮 Applying refinement:", selectedPriorities, trimmedQuery, pillarWeights);
+      const result = await setRefinedQuery(selectedPriorities, trimmedQuery, "", pillarWeights);
       console.log("✅ Refinement session created:", result);
       setActiveSession(result.session);
       setShowCard(false);
-      if (result.embedding_applied === false) {
-        toast.info("Your description couldn't be processed right now, so only the selected pillars were applied.");
+      if (result.embedding_applied === false && trimmedQuery.length >= MIN_QUERY_LENGTH) {
+        toast.info("Your description couldn't be processed right now, so only your pillar weights were applied.");
       }
       await fetchSuggestions();
     } catch (err) {
@@ -218,6 +270,7 @@ export default function AISuggestions() {
       setActiveSession(null);
       setSelectedPriorities([]);
       setRawQuery("");
+      setPillarWeights(DEFAULT_PILLAR_WEIGHTS);
       setRefinementMeta(null);
       setShowCard(true);
       await fetchSuggestions();
@@ -432,6 +485,21 @@ export default function AISuggestions() {
                         </span>
                       ) : null;
                     })}
+                    {activeSession.pillar_weights && !arePillarWeightsDefault(activeSession.pillar_weights) &&
+                      PILLAR_SLIDERS.map((pillar) => (
+                        <span
+                          key={pillar.id}
+                          className={`inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full border ${pillar.badgeClass}`}
+                        >
+                          {React.createElement(pillar.icon, { className: `w-3 h-3 ${pillar.iconColor}` })}
+                          <span>{pillar.shortLabel} {activeSession.pillar_weights[pillar.id]}%</span>
+                        </span>
+                      ))}
+                    {activeSession.raw_query && (
+                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-white text-slate-600 border border-slate-200 max-w-[220px] truncate">
+                        "{activeSession.raw_query}"
+                      </span>
+                    )}
                   </div>
                   {getTimeRemaining() && (
                     <span className="inline-flex items-center gap-1 text-[11px] text-slate-400 font-bold bg-slate-100/50 px-2 py-0.5 rounded-lg">
@@ -530,6 +598,92 @@ export default function AISuggestions() {
                     })}
                   </div>
 
+                  {/* Compatibility Pillar Percentage Sliders */}
+                  <div className="p-4 sm:p-5 bg-slate-50/70 border border-slate-200/80 rounded-2xl space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h4 className="text-xs sm:text-sm font-extrabold text-slate-800">
+                          Compatibility Pillar Weights
+                        </h4>
+                        <p className="text-[11px] text-slate-500">
+                          Adjust how much each radar pillar influences your match scores (linked to 100%).
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-700">
+                          Total: {pillarWeights.professional_alignment + pillarWeights.lifestyle_sync + pillarWeights.emotional_readiness}%
+                        </span>
+                        {hasCustomPillarWeights && (
+                          <button
+                            type="button"
+                            onClick={() => setPillarWeights(DEFAULT_PILLAR_WEIGHTS)}
+                            className="text-[11px] font-semibold text-indigo-600 hover:text-indigo-700 underline transition"
+                          >
+                            Reset Balanced
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Live 3-segment proportional bar */}
+                    <div className="h-2.5 w-full rounded-full overflow-hidden flex bg-slate-200">
+                      {PILLAR_SLIDERS.map((pillar) => (
+                        <div
+                          key={pillar.id}
+                          style={{ width: `${pillarWeights[pillar.id]}%` }}
+                          className={`${pillar.barClass} transition-all duration-150`}
+                          title={`${pillar.label}: ${pillarWeights[pillar.id]}%`}
+                        />
+                      ))}
+                    </div>
+
+                    {/* Linked Sliders */}
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      {PILLAR_SLIDERS.map((pillar) => {
+                        const pct = pillarWeights[pillar.id];
+                        return (
+                          <div
+                            key={pillar.id}
+                            className="p-3.5 bg-white border border-slate-200 rounded-2xl space-y-2.5 shadow-sm"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-2 min-w-0">
+                                {React.createElement(pillar.icon, { className: `w-4 h-4 flex-shrink-0 ${pillar.iconColor}` })}
+                                <label
+                                  htmlFor={`pillar-slider-${pillar.id}`}
+                                  className="text-xs font-bold text-slate-800 truncate"
+                                >
+                                  {pillar.label}
+                                </label>
+                              </div>
+                              <span
+                                className={`text-xs font-extrabold px-2 py-0.5 rounded-full border flex-shrink-0 ${pillar.badgeClass}`}
+                              >
+                                {pct}%
+                              </span>
+                            </div>
+
+                            <input
+                              id={`pillar-slider-${pillar.id}`}
+                              type="range"
+                              min={0}
+                              max={100}
+                              step={1}
+                              value={pct}
+                              onChange={(e) => handlePillarSliderChange(pillar.id, e.target.value)}
+                              aria-label={`${pillar.label} percentage`}
+                              className={`w-full h-2 bg-slate-100 rounded-lg cursor-pointer ${pillar.accentClass}`}
+                            />
+
+                            <p className="text-[10px] text-slate-400 leading-snug">
+                              {pillar.description}
+                            </p>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
                   {/* Optional Free-text query input */}
                   <div className="space-y-1.5">
                     <label className="text-[11px] text-slate-400 font-bold uppercase tracking-wider block">Describe Who You're Looking For</label>
@@ -570,9 +724,13 @@ export default function AISuggestions() {
                         <>
                           <HiLightningBolt className="w-4 h-4 text-amber-300" />
                           <span>
-                            {selectedPriorities.length > 0
-                              ? `Apply Priority Filter (${selectedPriorities.length}/3)`
-                              : "Search"}
+                            {selectedPriorities.length > 0 && hasCustomPillarWeights
+                              ? `Apply Priorities (${selectedPriorities.length}/3) & Pillar Weights`
+                              : selectedPriorities.length > 0
+                                ? `Apply Priority Filter (${selectedPriorities.length}/3)`
+                                : hasCustomPillarWeights && trimmedQuery.length < MIN_QUERY_LENGTH
+                                  ? "Apply Pillar Weights"
+                                  : "Search"}
                           </span>
                         </>
                       )}
@@ -592,9 +750,19 @@ export default function AISuggestions() {
 
                   {/* Info Footer */}
                   <div className="flex items-center justify-between text-[11px] text-slate-400 border-t border-slate-100 pt-3">
-                    <span>{selectedPriorities.length}/3 matching pillars active</span>
-                    {selectedPriorities.length > 0 && (
-                      <button onClick={() => setSelectedPriorities([])} className="hover:text-indigo-600 underline transition font-semibold">
+                    <span>
+                      {selectedPriorities.length}/3 matching pillars active
+                      {hasCustomPillarWeights &&
+                        ` · Radar split ${pillarWeights.professional_alignment}% / ${pillarWeights.lifestyle_sync}% / ${pillarWeights.emotional_readiness}%`}
+                    </span>
+                    {(selectedPriorities.length > 0 || hasCustomPillarWeights) && (
+                      <button
+                        onClick={() => {
+                          setSelectedPriorities([]);
+                          setPillarWeights(DEFAULT_PILLAR_WEIGHTS);
+                        }}
+                        className="hover:text-indigo-600 underline transition font-semibold"
+                      >
                         Clear Selections
                       </button>
                     )}
