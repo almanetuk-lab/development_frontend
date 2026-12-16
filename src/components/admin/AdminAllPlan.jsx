@@ -4,6 +4,10 @@ import EditPlanModal from "./EditPlansModal";
 import DeleteConfirmModal from "./DeleteConfirmModal.jsx";
 import { useNavigate } from "react-router-dom";
 import ManagePlanModal from "./ManagePlanModal.jsx";
+import {
+  normalizeMessagingPermissions,
+  getMessagingPermissionSummary,
+} from "../../utils/messagingPermissions";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:3435";
 const BASE_URL = `${API_BASE_URL}/api/admin/plans`;
@@ -120,7 +124,8 @@ export default function AdminPlans({
     };
     setFormData({
       ...plan,
-      allowed_features: plan.allowed_features || defaultFeatures
+      allowed_features: plan.allowed_features || defaultFeatures,
+      messaging_permissions: normalizeMessagingPermissions(plan.messaging_permissions),
     });
     setEditingId(plan.id);
     setIsOpen(true);
@@ -374,6 +379,18 @@ export default function AdminPlans({
                       <span>Message Limit: {plan.people_message_limit} texts/day</span>
                     </li>
                   ) : null}
+
+                  <li className="flex items-center gap-3 text-xs text-slate-600 font-semibold">
+                    <i className="fa-solid fa-comments w-4 text-slate-400 text-center"></i>
+                    <span>
+                      Messaging:{" "}
+                      <span
+                        className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold border ${getMessagingPermissionSummary(plan.messaging_permissions).badgeClass}`}
+                      >
+                        {getMessagingPermissionSummary(plan.messaging_permissions).label}
+                      </span>
+                    </span>
+                  </li>
 
                   {plan.billing_info ? (
                     <li className="flex items-start gap-3 text-[11px] text-slate-400 font-medium mt-2 bg-slate-50 p-2.5 rounded-xl border border-slate-100/50">

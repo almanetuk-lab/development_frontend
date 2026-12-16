@@ -34,7 +34,11 @@ export default function AdminAddNewPlan() {
             near_me: true,
             browse_members: true,
             ai_agent: true,
-        }
+        },
+        messaging_permissions: {
+            male: true,
+            female: true,
+        },
     });
     const [editingId, setEditingId] = useState(null);
 
@@ -97,7 +101,11 @@ export default function AdminAddNewPlan() {
                     near_me: true,
                     browse_members: true,
                     ai_agent: true,
-                }
+                },
+                messaging_permissions: {
+                    male: true,
+                    female: true,
+                },
             });
 
             navigate("/admin-dashboard");

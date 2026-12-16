@@ -1,4 +1,5 @@
 import React from "react";
+import { getMessagingPermissionSummary } from "../../utils/messagingPermissions";
 
 export default function PlanCard({ plan, config, activePlan, addToCart, handleBuy }) {
   const isCurrentActive = activePlan?.active && activePlan?.plan_name === plan.name;
@@ -140,6 +141,18 @@ export default function PlanCard({ plan, config, activePlan, addToCart, handleBu
                 Message Limit:{" "}
                 <strong className="font-extrabold">
                   {plan.people_message_limit > 0 ? `${plan.people_message_limit} members` : "Unlimited chat"}
+                </strong>
+              </span>
+            </li>
+
+            <li className="flex items-center gap-3 text-xs font-semibold">
+              <span className={`w-6 h-6 rounded-lg flex items-center justify-center text-xs ${theme.badgeBg}`}>
+                <i className="fa-solid fa-user-shield text-[11px] text-slate-500"></i>
+              </span>
+              <span>
+                Messaging Access:{" "}
+                <strong className="font-extrabold">
+                  {getMessagingPermissionSummary(plan.messaging_permissions).label}
                 </strong>
               </span>
             </li>

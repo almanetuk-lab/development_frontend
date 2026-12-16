@@ -1,4 +1,5 @@
 import React from "react";
+import MessagingPermissionsControl from "./MessagingPermissionsControl";
 
 const AVAILABLE_FEATURES = [
   { key: "dashboard", label: "Dashboard Access" },
@@ -130,7 +131,8 @@ export default function AddNewPlan({
                     near_me: false,
                     browse_members: false,
                     ai_agent: false,
-                  }
+                  },
+                  messaging_permissions: { male: true, female: true },
                 }
               },
               {
@@ -159,7 +161,8 @@ export default function AddNewPlan({
                     near_me: false,
                     browse_members: true,
                     ai_agent: false,
-                  }
+                  },
+                  messaging_permissions: { male: true, female: true },
                 }
               },
               {
@@ -188,7 +191,8 @@ export default function AddNewPlan({
                     near_me: true,
                     browse_members: true,
                     ai_agent: false,
-                  }
+                  },
+                  messaging_permissions: { male: true, female: true },
                 }
               },
               {
@@ -217,7 +221,8 @@ export default function AddNewPlan({
                     near_me: true,
                     browse_members: true,
                     ai_agent: true,
-                  }
+                  },
+                  messaging_permissions: { male: true, female: true },
                 }
               }
             ].map((tmpl) => (
@@ -239,7 +244,7 @@ export default function AddNewPlan({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
           {formData &&
             Object.keys(formData)
-              .filter((key) => key !== "allowed_features")
+              .filter((key) => key !== "allowed_features" && key !== "messaging_permissions")
               .map((key) => {
                 const isFullWidth = key === "description" || key === "billing_info" || key === "name";
                 const isLimitField = limitFields.includes(key);
@@ -367,6 +372,15 @@ export default function AddNewPlan({
                 </label>
               ))}
             </div>
+          </div>
+
+          <div className="sm:col-span-2">
+            <MessagingPermissionsControl
+              value={formData.messaging_permissions}
+              onChange={(next) =>
+                setFormData({ ...formData, messaging_permissions: next })
+              }
+            />
           </div>
         </div>
 
