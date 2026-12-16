@@ -100,6 +100,8 @@
 //   );
 // }
 
+import MessagingPermissionsControl from "./MessagingPermissionsControl";
+
 const AVAILABLE_FEATURES = [
   { key: "dashboard", label: "Dashboard Access" },
   { key: "profile", label: "View Profiles" },
@@ -120,7 +122,7 @@ export default function EditPlanModal({
   handleUpdate,
   setIsOpen,
 }) {
-  const hiddenFields = ["id", "created_at", "updated_at","is_active", "allowed_features"];
+  const hiddenFields = ["id", "created_at", "updated_at","is_active", "allowed_features", "messaging_permissions"];
 
   console.log(formData);
 
@@ -296,6 +298,19 @@ export default function EditPlanModal({
               ))}
             </div>
           </div>
+
+          <MessagingPermissionsControl
+            compact
+            value={formData.messaging_permissions}
+            onChange={(next) =>
+              handleChange({
+                target: {
+                  name: "messaging_permissions",
+                  value: next,
+                },
+              })
+            }
+          />
 
           <div className="flex gap-4 mt-6 pt-4 border-t border-slate-100">
             <button

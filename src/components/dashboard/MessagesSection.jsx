@@ -7,6 +7,7 @@ import { useUserProfile } from "../context/UseProfileContext";
 import { toast } from "react-toastify";
 import PlanRestrictionModal from "../comman/PlanRestrictionModal";
 import { MUTED_CODE, RECIPIENT_UNAVAILABLE_CODE } from "../services/suspension";
+import { MESSAGING_GENDER_BLOCKED_CODE } from "../../utils/messagingPermissions";
 import {
   FiArrowLeft,
   FiPaperclip,
@@ -73,13 +74,32 @@ export default function MessagesSection() {
   const [selectedImage, setSelectedImage] = useState(null);
   const [showImageModal, setShowImageModal] = useState(false);
   const [restrictionFeature, setRestrictionFeature] = useState(null);
+  const [serverMessagingBlockedReason, setServerMessagingBlockedReason] = useState(null);
 
-  const { socket, fetchNotifications, activePlan, planLoading, isFeatureAllowed, isUserOnline, getLastSeen } = useUserProfile();
+  const {
+    socket,
+    fetchNotifications,
+    activePlan,
+    planLoading,
+    isFeatureAllowed,
+    messagingAllowed,
+    messagingBlockedReason,
+    isUserOnline,
+    getLastSeen,
+  } = useUserProfile();
   const planStatus = {
     loading: planLoading,
     active: isFeatureAllowed("message"),
     daysLeft: activePlan?.days_left || 0,
   };
+  const isMessagingBlockedByPlan =
+    !planStatus.loading &&
+    planStatus.active &&
+    (!messagingAllowed || !!serverMessagingBlockedReason);
+  const effectiveMessagingBlockedReason =
+    serverMessagingBlockedReason ||
+    messagingBlockedReason ||
+    "Messaging is blocked for your account under your current subscription plan.";
   const fileInputRef = useRef();
   const messagesEndRef = useRef();
   const [socketConnected, setSocketConnected] = useState(false);
@@ -912,8 +932,23 @@ export default function MessagesSection() {
     return true;
   };
 
+  const handleMessagingGenderBlockedError = (error) => {
+    if (
+      error.response?.status !== 403 ||
+      error.response?.data?.code !== MESSAGING_GENDER_BLOCKED_CODE
+    ) {
+      return false;
+    }
+    const reason =
+      error.response.data.message ||
+      "Messaging is blocked for your account under your current subscription plan.";
+    setServerMessagingBlockedReason(reason);
+    toast.error(reason);
+    return true;
+  };
+
   const handleSendMessage = async () => {
-    if (isChatReadOnly || isMuted) return;
+    if (isChatReadOnly || isMuted || isMessagingBlockedByPlan) return;
 
     // phale status check karega yha pr
     if (!planStatus.active) {
@@ -988,6 +1023,8 @@ export default function MessagesSection() {
 
       if (handleMutedError(error)) {
         setNewMessage(messageContent); // keep the draft
+      } else if (handleMessagingGenderBlockedError(error)) {
+        setNewMessage(messageContent); // keep the draft
       } else if (isRecipientUnavailableError(error)) {
         markChatUnavailable(selectedUser.id);
         toast.info("This member is no longer available.");
@@ -1007,7 +1044,7 @@ export default function MessagesSection() {
 
   // ADD REACTION - PROPER REAL-TIME HANDLING
   const addReaction = async (messageId, emoji) => {
-    if (isChatReadOnly) return;
+    if (isChatReadOnly || isMessagingBlockedByPlan) return;
 
     // 🔒 PLAN EXPIRED
     if (!planStatus.active) {
@@ -1051,6 +1088,9 @@ export default function MessagesSection() {
       setShowReactionPicker(null);
     } catch (err) {
       console.error("❌ Reaction failed:", err);
+      if (handleMessagingGenderBlockedError(err)) {
+        return;
+      }
       if (isRecipientUnavailableError(err)) {
         markChatUnavailable(selectedUser?.id);
         toast.info("This member is no longer available.");
@@ -1082,7 +1122,7 @@ export default function MessagesSection() {
 
   // FILE UPLOAD
   const handleFileUpload = async (file) => {
-    if (isChatReadOnly || isMuted) return;
+    if (isChatReadOnly || isMuted || isMessagingBlockedByPlan) return;
 
     // 🔒 PLAN EXPIRED
     if (!planStatus.active) {
@@ -1129,6 +1169,7 @@ export default function MessagesSection() {
       console.error("Upload failed:", err);
       setMessages((prev) => prev.filter((msg) => msg.id !== tempId));
       handleMutedError(err);
+      handleMessagingGenderBlockedError(err);
     } finally {
       setFileUploading(false);
     }
@@ -2002,7 +2043,24 @@ export default function MessagesSection() {
                     </span>
                   </div>
                 )}
-                <div className={`flex items-center gap-1.5 sm:gap-2 ${isChatReadOnly || isMuted ? "hidden" : ""}`}>
+                {!isChatReadOnly && !isMuted && isMessagingBlockedByPlan && (
+                  <div className="flex items-center justify-between gap-3 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-xs font-semibold text-amber-800">
+                    <div className="flex items-start gap-2">
+                      <span aria-hidden="true">🔒</span>
+                      <span>
+                        {effectiveMessagingBlockedReason} You can still read your existing conversations.
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => navigate("/dashboard/plans")}
+                      className="shrink-0 px-3 py-1.5 rounded-lg bg-[#002060] hover:bg-[#001740] text-white text-[10px] font-extrabold uppercase tracking-wider cursor-pointer transition"
+                    >
+                      View Plans
+                    </button>
+                  </div>
+                )}
+                <div className={`flex items-center gap-1.5 sm:gap-2 ${isChatReadOnly || isMuted || isMessagingBlockedByPlan ? "hidden" : ""}`}>
                   <button
                     onClick={() => fileInputRef.current?.click()}
                     disabled={fileUploading || !planStatus.active}
