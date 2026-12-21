@@ -380,6 +380,32 @@ export default function AdminPlans({
                     </li>
                   ) : null}
 
+                  {plan.conversation_limit !== null &&
+                    plan.conversation_limit !== undefined ? (
+                    <li className="flex items-center gap-3 text-xs text-slate-600 font-semibold">
+                      <i className="fa-solid fa-comments w-4 text-slate-400 text-center"></i>
+                      <span>
+                        Conversations:{" "}
+                        {plan.conversation_limit === -1
+                          ? "Unlimited"
+                          : plan.conversation_limit}
+                      </span>
+                    </li>
+                  ) : null}
+
+                  {plan.conversation_message_limit !== null &&
+                    plan.conversation_message_limit !== undefined ? (
+                    <li className="flex items-center gap-3 text-xs text-slate-600 font-semibold">
+                      <i className="fa-solid fa-message w-4 text-slate-400 text-center"></i>
+                      <span>
+                        Messages per conversation:{" "}
+                        {plan.conversation_message_limit === -1
+                          ? "Unlimited"
+                          : plan.conversation_message_limit}
+                      </span>
+                    </li>
+                  ) : null}
+
                   <li className="flex items-center gap-3 text-xs text-slate-600 font-semibold">
                     <i className="fa-solid fa-comments w-4 text-slate-400 text-center"></i>
                     <span>
