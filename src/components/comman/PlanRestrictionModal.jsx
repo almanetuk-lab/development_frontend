@@ -155,7 +155,12 @@ const FEATURE_DETAILS = {
   }
 };
 
-export default function PlanRestrictionModal({ feature = "members", onClose }) {
+export default function PlanRestrictionModal({
+  feature = "members",
+  onClose,
+  title,
+  description,
+}) {
   const navigate = useNavigate();
   const details = FEATURE_DETAILS[feature] || FEATURE_DETAILS.members;
 
@@ -199,10 +204,11 @@ export default function PlanRestrictionModal({ feature = "members", onClose }) {
               Premium Feature
             </span>
             <h2 className="text-2xl font-black text-slate-900 leading-tight">
-              {details.title}
+              {title || details.title}
             </h2>
             <p className="text-xs text-slate-400 font-medium">
-              Upgrade your membership to unlock full access to this feature.
+              {description ||
+                "Upgrade your membership to unlock full access to this feature."}
             </p>
           </div>
 

@@ -48,6 +48,8 @@ export default function AddNewPlan({
     "audio_call_limit",
     "people_search_limit",
     "people_message_limit",
+    "conversation_limit",
+    "conversation_message_limit",
   ];
 
   const handleLocalChange = (e) => {
@@ -116,6 +118,8 @@ export default function AddNewPlan({
                   video_call_limit: 0,
                   people_search_limit: 5,
                   people_message_limit: 5,
+                  conversation_limit: 5,
+                  conversation_message_limit: 50,
                   audio_call_limit: 0,
                   type: "Free",
                   billing_info: "£0 billed monthly (free tier access)",
@@ -229,7 +233,14 @@ export default function AddNewPlan({
               <button
                 key={tmpl.type}
                 type="button"
-                onClick={() => setFormData(tmpl.values)}
+                onClick={() =>
+                  setFormData({
+                    ...tmpl.values,
+                    conversation_limit: formData.conversation_limit,
+                    conversation_message_limit:
+                      formData.conversation_message_limit,
+                  })
+                }
                 className="px-3 py-2 bg-white hover:bg-slate-50 border border-slate-200/80 rounded-xl text-xs font-bold text-slate-700 transition active:scale-95 text-center flex flex-col items-center justify-center gap-1 hover:border-[#FF2A6D]/30"
               >
                 <span className="text-[10px] uppercase font-black text-slate-800">{tmpl.label}</span>

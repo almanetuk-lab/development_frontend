@@ -165,6 +165,20 @@ export default function UserPlans() {
                     <span className="text-slate-400">No active paid plan</span>
                   )}
                 </div>
+                {activePlan?.expired && (
+                  <div className="text-[10px] font-bold text-rose-600 mt-1">
+                    Subscription expired. Existing conversations remain viewable.
+                  </div>
+                )}
+                {activePlan?.conversation_limit !== null &&
+                  activePlan?.conversation_limit !== undefined && (
+                    <div className="text-[10px] font-bold text-slate-500 mt-1">
+                      Conversations: {activePlan.conversations_used}/
+                      {activePlan.conversation_limit === -1
+                        ? "Unlimited"
+                        : activePlan.conversation_limit}
+                    </div>
+                  )}
               </div>
             </div>
           )}
