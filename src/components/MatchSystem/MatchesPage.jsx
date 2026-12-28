@@ -281,10 +281,17 @@ export default function MatchesPage() {
   const indexOfFirstMatch = indexOfLastMatch - ITEMS_PER_PAGE;
   const visibleMatches = filteredMatches.slice(indexOfFirstMatch, indexOfLastMatch);
 
+  const getMatchPercent = (match) => {
+    if (typeof match?.match_percentage === "number") {
+      return Math.min(100, Math.max(0, Math.round(match.match_percentage)));
+    }
+    return Math.min(100, Math.max(0, Math.round(((match?.match_score || 0) / 45) * 100)));
+  };
+
   const onlineNow = filteredMatches.filter((match) => match.is_active === true).length;
   const verifiedProfiles = filteredMatches.filter((match) => match.is_submitted === true).length;
   const averageMatchScore = filteredMatches.length > 0
-    ? Math.round(filteredMatches.reduce((sum, match) => sum + (match.match_score || 0), 0) / filteredMatches.length)
+    ? Math.round(filteredMatches.reduce((sum, match) => sum + getMatchPercent(match), 0) / filteredMatches.length)
     : 0;
 
   if (planLoading) {
@@ -354,7 +361,7 @@ export default function MatchesPage() {
           {[
             { label: "Matches Found", val: filteredTotal, color: "text-[#002060]", icon: "fa-solid fa-users bg-blue-50 text-blue-700" },
             { label: "Verified Members", val: verifiedProfiles, color: "text-blue-600", icon: "fa-solid fa-user-shield bg-blue-50 text-blue-600" },
-            { label: "Avg Compatibility", val: `${Math.min(100, Math.round((averageMatchScore / 45) * 100))}%`, color: "text-[#FF2A6D]", icon: "fa-solid fa-heart bg-rose-50 text-rose-600" },
+            { label: "Avg Compatibility", val: `${averageMatchScore}%`, color: "text-[#FF2A6D]", icon: "fa-solid fa-heart bg-rose-50 text-rose-600" },
           ].map((stat, i) => (
             <div key={i} className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4">
               <div className={`w-12 h-12 rounded-xl flex items-center justify-center text-lg ${stat.icon}`}></div>
@@ -555,11 +562,11 @@ export default function MatchesPage() {
                       )}
 
                       {/* Match Score */}
-                      {match.match_score > 0 && (
+                      {(typeof match.match_percentage === "number" || match.match_score > 0) && (
                         <div className="absolute bottom-3 right-3">
                           <span className="text-white text-xs px-3 py-1 rounded-lg font-black tracking-tight shadow-md flex items-center gap-1 border border-slate-700/55" style={{ backgroundColor: "#002060" }}>
                             <i className="fa-solid fa-heart text-[10px] text-pink-500 animate-pulse"></i>
-                            {Math.min(100, Math.round((match.match_score / 45) * 100))}% Match
+                            {getMatchPercent(match)}% Match
                           </span>
                         </div>
                       )}

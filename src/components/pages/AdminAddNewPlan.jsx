@@ -19,6 +19,8 @@ export default function AdminAddNewPlan() {
         video_call_limit: 0,
         people_search_limit: 0,
         people_message_limit: 0,
+        conversation_limit: 5,
+        conversation_message_limit: 50,
         audio_call_limit: 0,
         type: "",
         billing_info: "",
@@ -34,7 +36,11 @@ export default function AdminAddNewPlan() {
             near_me: true,
             browse_members: true,
             ai_agent: true,
-        }
+        },
+        messaging_permissions: {
+            male: true,
+            female: true,
+        },
     });
     const [editingId, setEditingId] = useState(null);
 
@@ -82,6 +88,8 @@ export default function AdminAddNewPlan() {
                 video_call_limit: 0,
                 people_search_limit: 0,
                 people_message_limit: 0,
+                conversation_limit: 5,
+                conversation_message_limit: 50,
                 audio_call_limit: 0,
                 type: "",
                 billing_info: "",
@@ -97,7 +105,11 @@ export default function AdminAddNewPlan() {
                     near_me: true,
                     browse_members: true,
                     ai_agent: true,
-                }
+                },
+                messaging_permissions: {
+                    male: true,
+                    female: true,
+                },
             });
 
             navigate("/admin-dashboard");

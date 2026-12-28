@@ -7,6 +7,8 @@ import { useUserProfile } from "../context/UseProfileContext";
 import { toast } from "react-toastify";
 import PlanRestrictionModal from "../comman/PlanRestrictionModal";
 import { MUTED_CODE, RECIPIENT_UNAVAILABLE_CODE } from "../services/suspension";
+import { MESSAGING_GENDER_BLOCKED_CODE } from "../../utils/messagingPermissions";
+import { getMessagingLimitContext } from "../../utils/messagingRestriction";
 import {
   FiArrowLeft,
   FiPaperclip,
@@ -44,6 +46,7 @@ export default function MessagesSection() {
   const [showDeleteOption, setShowDeleteOption] = useState(null);
   const [deletingMessageId, setDeletingMessageId] = useState(null);
   const [messageLimitReached, setMessageLimitReached] = useState(false);
+  const [conversationUsage, setConversationUsage] = useState(null);
   const [mutedUntil, setMutedUntil] = useState(null); // ISO string while auto-moderation has muted this user
   const [aiTyping, setAiTyping] = useState(false);  // AI typing indicator
   // API-driven incompatibility state (replaces unreliable socket-only approach)
@@ -73,13 +76,33 @@ export default function MessagesSection() {
   const [selectedImage, setSelectedImage] = useState(null);
   const [showImageModal, setShowImageModal] = useState(false);
   const [restrictionFeature, setRestrictionFeature] = useState(null);
+  const [restrictionContext, setRestrictionContext] = useState(null);
+  const [serverMessagingBlockedReason, setServerMessagingBlockedReason] = useState(null);
 
-  const { socket, fetchNotifications, activePlan, planLoading, isFeatureAllowed, isUserOnline, getLastSeen } = useUserProfile();
+  const {
+    socket,
+    fetchNotifications,
+    activePlan,
+    planLoading,
+    isFeatureAllowed,
+    messagingAllowed,
+    messagingBlockedReason,
+    isUserOnline,
+    getLastSeen,
+  } = useUserProfile();
   const planStatus = {
     loading: planLoading,
     active: isFeatureAllowed("message"),
     daysLeft: activePlan?.days_left || 0,
   };
+  const isMessagingBlockedByPlan =
+    !planStatus.loading &&
+    planStatus.active &&
+    (!messagingAllowed || !!serverMessagingBlockedReason);
+  const effectiveMessagingBlockedReason =
+    serverMessagingBlockedReason ||
+    messagingBlockedReason ||
+    "Messaging is blocked for your account under your current subscription plan.";
   const fileInputRef = useRef();
   const messagesEndRef = useRef();
   const [socketConnected, setSocketConnected] = useState(false);
@@ -729,6 +752,17 @@ export default function MessagesSection() {
       console.log(` Loaded ${conversationMessages.length} messages`);
       setMessages(conversationMessages);
 
+      const usageResponse = await chatApi.getConversationUsage(otherUserId);
+      setConversationUsage(usageResponse.data);
+      const usageLimit = usageResponse.data?.conversation_message_limit;
+      const usageCount = usageResponse.data?.message_count ?? 0;
+      setMessageLimitReached(
+        usageLimit !== null &&
+          usageLimit !== undefined &&
+          usageLimit !== -1 &&
+          usageCount >= usageLimit,
+      );
+
       // Refresh global notifications count since messages and matching notifications are marked as read
       if (fetchNotifications) {
         fetchNotifications();
@@ -736,6 +770,8 @@ export default function MessagesSection() {
     } catch (err) {
       console.error("❌ Load messages error:", err);
       setMessages([]);
+      setConversationUsage(null);
+      setMessageLimitReached(false);
     } finally {
       setLoading(false);
     }
@@ -912,8 +948,23 @@ export default function MessagesSection() {
     return true;
   };
 
+  const handleMessagingGenderBlockedError = (error) => {
+    if (
+      error.response?.status !== 403 ||
+      error.response?.data?.code !== MESSAGING_GENDER_BLOCKED_CODE
+    ) {
+      return false;
+    }
+    const reason =
+      error.response.data.message ||
+      "Messaging is blocked for your account under your current subscription plan.";
+    setServerMessagingBlockedReason(reason);
+    toast.error(reason);
+    return true;
+  };
+
   const handleSendMessage = async () => {
-    if (isChatReadOnly || isMuted) return;
+    if (isChatReadOnly || isMuted || isMessagingBlockedByPlan) return;
 
     // phale status check karega yha pr
     if (!planStatus.active) {
@@ -985,8 +1036,11 @@ export default function MessagesSection() {
     } catch (error) {
       console.error("❌ Send failed:", error);
       setMessages((prev) => prev.filter((msg) => msg.id !== tempMsg.id));
+      setRestrictionContext(null);
 
       if (handleMutedError(error)) {
+        setNewMessage(messageContent); // keep the draft
+      } else if (handleMessagingGenderBlockedError(error)) {
         setNewMessage(messageContent); // keep the draft
       } else if (isRecipientUnavailableError(error)) {
         markChatUnavailable(selectedUser.id);
@@ -996,6 +1050,18 @@ export default function MessagesSection() {
         error.response?.data?.code === "MESSAGE_LIMIT_EXCEEDED"
       ) {
         setMessageLimitReached(true);
+        setRestrictionFeature("messaging");
+      } else if (
+        error.response?.status === 403 &&
+        (error.response?.data?.code === "CONVERSATION_LIMIT_REACHED" ||
+          error.response?.data?.code ===
+            "CONVERSATION_MESSAGE_LIMIT_REACHED")
+      ) {
+        setMessageLimitReached(true);
+        setServerMessagingBlockedReason(error.response.data.message);
+        setRestrictionContext(
+          getMessagingLimitContext(error.response.data.code),
+        );
         setRestrictionFeature("messaging");
       } else if (error.response?.status === 403) {
         setRestrictionFeature("messaging");
@@ -1007,7 +1073,7 @@ export default function MessagesSection() {
 
   // ADD REACTION - PROPER REAL-TIME HANDLING
   const addReaction = async (messageId, emoji) => {
-    if (isChatReadOnly) return;
+    if (isChatReadOnly || isMessagingBlockedByPlan) return;
 
     // 🔒 PLAN EXPIRED
     if (!planStatus.active) {
@@ -1051,6 +1117,9 @@ export default function MessagesSection() {
       setShowReactionPicker(null);
     } catch (err) {
       console.error("❌ Reaction failed:", err);
+      if (handleMessagingGenderBlockedError(err)) {
+        return;
+      }
       if (isRecipientUnavailableError(err)) {
         markChatUnavailable(selectedUser?.id);
         toast.info("This member is no longer available.");
@@ -1082,7 +1151,7 @@ export default function MessagesSection() {
 
   // FILE UPLOAD
   const handleFileUpload = async (file) => {
-    if (isChatReadOnly || isMuted) return;
+    if (isChatReadOnly || isMuted || isMessagingBlockedByPlan) return;
 
     // 🔒 PLAN EXPIRED
     if (!planStatus.active) {
@@ -1129,6 +1198,7 @@ export default function MessagesSection() {
       console.error("Upload failed:", err);
       setMessages((prev) => prev.filter((msg) => msg.id !== tempId));
       handleMutedError(err);
+      handleMessagingGenderBlockedError(err);
     } finally {
       setFileUploading(false);
     }
@@ -1362,6 +1432,15 @@ export default function MessagesSection() {
                 <p className="font-semibold text-slate-800 text-sm truncate">
                   {selectedUser.name}
                 </p>
+                {conversationUsage?.conversation_message_limit !== null &&
+                  conversationUsage?.conversation_message_limit !== undefined && (
+                    <p className="text-[10px] font-bold text-slate-400">
+                      Messages: {conversationUsage.message_count}/
+                      {conversationUsage.conversation_message_limit === -1
+                        ? "Unlimited"
+                        : conversationUsage.conversation_message_limit}
+                    </p>
+                  )}
                 {isUserOnline(selectedUser.id) ? (
                   <div className="flex items-center gap-1">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
@@ -1668,6 +1747,15 @@ export default function MessagesSection() {
                   <p className="font-bold text-slate-800 text-sm">
                     {selectedUser.name}
                   </p>
+                  {conversationUsage?.conversation_message_limit !== null &&
+                    conversationUsage?.conversation_message_limit !== undefined && (
+                      <p className="text-[10px] font-bold text-slate-400">
+                        Messages: {conversationUsage.message_count}/
+                        {conversationUsage.conversation_message_limit === -1
+                          ? "Unlimited"
+                          : conversationUsage.conversation_message_limit}
+                      </p>
+                    )}
                   <div className="flex items-center gap-1.5 mt-0.5">
                     {isUserOnline(selectedUser.id) ? (
                       <>
@@ -2002,7 +2090,24 @@ export default function MessagesSection() {
                     </span>
                   </div>
                 )}
-                <div className={`flex items-center gap-1.5 sm:gap-2 ${isChatReadOnly || isMuted ? "hidden" : ""}`}>
+                {!isChatReadOnly && !isMuted && isMessagingBlockedByPlan && (
+                  <div className="flex items-center justify-between gap-3 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-xs font-semibold text-amber-800">
+                    <div className="flex items-start gap-2">
+                      <span aria-hidden="true">🔒</span>
+                      <span>
+                        {effectiveMessagingBlockedReason} You can still read your existing conversations.
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => navigate("/dashboard/plans")}
+                      className="shrink-0 px-3 py-1.5 rounded-lg bg-[#002060] hover:bg-[#001740] text-white text-[10px] font-extrabold uppercase tracking-wider cursor-pointer transition"
+                    >
+                      View Plans
+                    </button>
+                  </div>
+                )}
+                <div className={`flex items-center gap-1.5 sm:gap-2 ${isChatReadOnly || isMuted || isMessagingBlockedByPlan ? "hidden" : ""}`}>
                   <button
                     onClick={() => fileInputRef.current?.click()}
                     disabled={fileUploading || !planStatus.active}
@@ -2162,7 +2267,12 @@ export default function MessagesSection() {
       {restrictionFeature && (
         <PlanRestrictionModal 
           feature={restrictionFeature} 
-          onClose={() => setRestrictionFeature(null)} 
+          title={restrictionContext?.title}
+          description={restrictionContext?.description}
+          onClose={() => {
+            setRestrictionFeature(null);
+            setRestrictionContext(null);
+          }}
         />
       )}
     </div>

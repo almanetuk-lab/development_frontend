@@ -8,6 +8,10 @@ import { userAPI } from "../services/userApi";
 import { handleSuspendedSession, handleDeletedSession } from "../services/suspension";
 import { evaluateProfileCompleteness } from "../../utils/profileCompleteness";
 import { PROFILE_POPUP_DISMISSED_KEY } from "../../utils/profilePopup";
+import {
+  evaluateMessagingPermission,
+  normalizeMessagingPermissions,
+} from "../../utils/messagingPermissions";
 
 const UserProfileContext = createContext();
 
@@ -36,6 +40,9 @@ export const UserProfileProvider = ({ children }) => {
           try {
             planData.allowed_features = JSON.parse(planData.allowed_features);
           } catch (e) {}
+        }
+        if (planData.messaging_permissions !== undefined && planData.messaging_permissions !== null) {
+          planData.messaging_permissions = normalizeMessagingPermissions(planData.messaging_permissions);
         }
         setActivePlan(planData);
       }
@@ -492,6 +499,22 @@ export const UserProfileProvider = ({ children }) => {
   const isUserOnline = (userId) => onlineUsers.has(String(userId));
   const getLastSeen = (userId) => lastSeenMap[String(userId)] || null;
 
+  const messagingPermission = useMemo(() => {
+    if (planLoading || !activePlan?.active) {
+      return { allowed: true, reason: null };
+    }
+    if (profile?.gender && activePlan.messaging_permissions) {
+      return evaluateMessagingPermission(activePlan.messaging_permissions, profile.gender);
+    }
+    if (typeof activePlan.messaging_allowed === "boolean") {
+      return {
+        allowed: activePlan.messaging_allowed,
+        reason: activePlan.messaging_blocked_reason || null,
+      };
+    }
+    return evaluateMessagingPermission(activePlan.messaging_permissions, profile?.gender);
+  }, [planLoading, activePlan, profile?.gender]);
+
   const value = {
     // Auth state (replaces AuthProvider)
     isAuthenticated,
@@ -509,6 +532,8 @@ export const UserProfileProvider = ({ children }) => {
     planLoading,
     refreshPlanStatus: fetchPlanStatus,
     isFeatureAllowed,
+    messagingAllowed: messagingPermission.allowed,
+    messagingBlockedReason: messagingPermission.reason,
     // Notifications
     notifications,
     unreadCount,

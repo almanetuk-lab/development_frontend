@@ -15,6 +15,7 @@ import AdminHeader from "./AdminHeader.jsx";
 import AdminModelDetails from "./AdminModelDetails.jsx";
 import AdminAbuseAlerts from "./AdminAbuseAlerts.jsx";
 import AdminPendingErasure from "./AdminPendingErasure.jsx";
+import MyMatchesConfigSection from "./MyMatchesConfigSection.jsx";
 import useAdminSocket from "./useAdminSocket.js";
 import { toast } from "react-toastify";
 
@@ -929,6 +930,8 @@ const AdminDashboard = () => {
                   </div>
                 ))}
               </div>
+
+              <MyMatchesConfigSection />
             </div>
           </div>
         )}
@@ -999,6 +1002,7 @@ const AdminDashboard = () => {
                       <option value="PROFILE_VIEW">Profile Viewed</option>
                       <option value="PROFILE_EDIT">Profile Updated</option>
                       <option value="AI_AGENT_TOGGLE">AI Settings Updated</option>
+                      <option value="MY_MATCHES_CONFIG_UPDATE">My Matches Config Updated</option>
                       <option value="AI_AGENT_RESPONSE">AI Twin Automated Chat</option>
                       <option value="PLAN_CREATE">Plan Created</option>
                       <option value="PLAN_UPDATE">Plan Updated</option>

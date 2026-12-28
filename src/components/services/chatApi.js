@@ -41,6 +41,9 @@ export const chatApi = {
 
   getPlanStatus: () => api.get("/api/me/plan-status"),
 
+  getConversationUsage: (participantId) =>
+    api.get(`/api/me/conversation-usage/${participantId}`),
+
   // Get messages between users
   getMessages: (userId, currentUserId) => {
     return api.get(`/api/messages/${userId}?myUserId=${currentUserId}`);
@@ -200,13 +203,22 @@ export const initiateHandshake = async (targetUserId) => {
 
 // ==================== QUERY REFINEMENT APIs (Point #7) ====================
 
-export const setRefinedQuery = async (selected_priorities, raw_query = "", emotional_state = "") => {
+export const setRefinedQuery = async (
+  selected_priorities,
+  raw_query = "",
+  emotional_state = "",
+  pillar_weights = null
+) => {
   try {
-    const response = await api.post(`/api/matches/refine-query`, {
+    const payload = {
       selected_priorities,
       raw_query,
       emotional_state,
-    });
+    };
+    if (pillar_weights) {
+      payload.pillar_weights = pillar_weights;
+    }
+    const response = await api.post(`/api/matches/refine-query`, payload);
     return response.data;
   } catch (error) {
     console.error("Error setting refined query:", error);
