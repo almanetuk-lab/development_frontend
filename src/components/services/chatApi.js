@@ -41,6 +41,9 @@ export const chatApi = {
 
   getPlanStatus: () => api.get("/api/me/plan-status"),
 
+  getConversationUsage: (participantId) =>
+    api.get(`/api/me/conversation-usage/${participantId}`),
+
   // Get messages between users
   getMessages: (userId, currentUserId) => {
     return api.get(`/api/messages/${userId}?myUserId=${currentUserId}`);

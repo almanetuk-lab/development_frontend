@@ -8,6 +8,7 @@ import { toast } from "react-toastify";
 import PlanRestrictionModal from "../comman/PlanRestrictionModal";
 import { MUTED_CODE, RECIPIENT_UNAVAILABLE_CODE } from "../services/suspension";
 import { MESSAGING_GENDER_BLOCKED_CODE } from "../../utils/messagingPermissions";
+import { getMessagingLimitContext } from "../../utils/messagingRestriction";
 import {
   FiArrowLeft,
   FiPaperclip,
@@ -45,6 +46,7 @@ export default function MessagesSection() {
   const [showDeleteOption, setShowDeleteOption] = useState(null);
   const [deletingMessageId, setDeletingMessageId] = useState(null);
   const [messageLimitReached, setMessageLimitReached] = useState(false);
+  const [conversationUsage, setConversationUsage] = useState(null);
   const [mutedUntil, setMutedUntil] = useState(null); // ISO string while auto-moderation has muted this user
   const [aiTyping, setAiTyping] = useState(false);  // AI typing indicator
   // API-driven incompatibility state (replaces unreliable socket-only approach)
@@ -74,6 +76,7 @@ export default function MessagesSection() {
   const [selectedImage, setSelectedImage] = useState(null);
   const [showImageModal, setShowImageModal] = useState(false);
   const [restrictionFeature, setRestrictionFeature] = useState(null);
+  const [restrictionContext, setRestrictionContext] = useState(null);
   const [serverMessagingBlockedReason, setServerMessagingBlockedReason] = useState(null);
 
   const {
@@ -749,6 +752,17 @@ export default function MessagesSection() {
       console.log(` Loaded ${conversationMessages.length} messages`);
       setMessages(conversationMessages);
 
+      const usageResponse = await chatApi.getConversationUsage(otherUserId);
+      setConversationUsage(usageResponse.data);
+      const usageLimit = usageResponse.data?.conversation_message_limit;
+      const usageCount = usageResponse.data?.message_count ?? 0;
+      setMessageLimitReached(
+        usageLimit !== null &&
+          usageLimit !== undefined &&
+          usageLimit !== -1 &&
+          usageCount >= usageLimit,
+      );
+
       // Refresh global notifications count since messages and matching notifications are marked as read
       if (fetchNotifications) {
         fetchNotifications();
@@ -756,6 +770,8 @@ export default function MessagesSection() {
     } catch (err) {
       console.error("❌ Load messages error:", err);
       setMessages([]);
+      setConversationUsage(null);
+      setMessageLimitReached(false);
     } finally {
       setLoading(false);
     }
@@ -1020,6 +1036,7 @@ export default function MessagesSection() {
     } catch (error) {
       console.error("❌ Send failed:", error);
       setMessages((prev) => prev.filter((msg) => msg.id !== tempMsg.id));
+      setRestrictionContext(null);
 
       if (handleMutedError(error)) {
         setNewMessage(messageContent); // keep the draft
@@ -1033,6 +1050,18 @@ export default function MessagesSection() {
         error.response?.data?.code === "MESSAGE_LIMIT_EXCEEDED"
       ) {
         setMessageLimitReached(true);
+        setRestrictionFeature("messaging");
+      } else if (
+        error.response?.status === 403 &&
+        (error.response?.data?.code === "CONVERSATION_LIMIT_REACHED" ||
+          error.response?.data?.code ===
+            "CONVERSATION_MESSAGE_LIMIT_REACHED")
+      ) {
+        setMessageLimitReached(true);
+        setServerMessagingBlockedReason(error.response.data.message);
+        setRestrictionContext(
+          getMessagingLimitContext(error.response.data.code),
+        );
         setRestrictionFeature("messaging");
       } else if (error.response?.status === 403) {
         setRestrictionFeature("messaging");
@@ -1403,6 +1432,15 @@ export default function MessagesSection() {
                 <p className="font-semibold text-slate-800 text-sm truncate">
                   {selectedUser.name}
                 </p>
+                {conversationUsage?.conversation_message_limit !== null &&
+                  conversationUsage?.conversation_message_limit !== undefined && (
+                    <p className="text-[10px] font-bold text-slate-400">
+                      Messages: {conversationUsage.message_count}/
+                      {conversationUsage.conversation_message_limit === -1
+                        ? "Unlimited"
+                        : conversationUsage.conversation_message_limit}
+                    </p>
+                  )}
                 {isUserOnline(selectedUser.id) ? (
                   <div className="flex items-center gap-1">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
@@ -1709,6 +1747,15 @@ export default function MessagesSection() {
                   <p className="font-bold text-slate-800 text-sm">
                     {selectedUser.name}
                   </p>
+                  {conversationUsage?.conversation_message_limit !== null &&
+                    conversationUsage?.conversation_message_limit !== undefined && (
+                      <p className="text-[10px] font-bold text-slate-400">
+                        Messages: {conversationUsage.message_count}/
+                        {conversationUsage.conversation_message_limit === -1
+                          ? "Unlimited"
+                          : conversationUsage.conversation_message_limit}
+                      </p>
+                    )}
                   <div className="flex items-center gap-1.5 mt-0.5">
                     {isUserOnline(selectedUser.id) ? (
                       <>
@@ -2220,7 +2267,12 @@ export default function MessagesSection() {
       {restrictionFeature && (
         <PlanRestrictionModal 
           feature={restrictionFeature} 
-          onClose={() => setRestrictionFeature(null)} 
+          title={restrictionContext?.title}
+          description={restrictionContext?.description}
+          onClose={() => {
+            setRestrictionFeature(null);
+            setRestrictionContext(null);
+          }}
         />
       )}
     </div>
