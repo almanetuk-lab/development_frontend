@@ -16,6 +16,7 @@ import AdminModelDetails from "./AdminModelDetails.jsx";
 import AdminAbuseAlerts from "./AdminAbuseAlerts.jsx";
 import AdminPendingErasure from "./AdminPendingErasure.jsx";
 import MyMatchesConfigSection from "./MyMatchesConfigSection.jsx";
+import StripeConfigSection from "./StripeConfigSection.jsx";
 import useAdminSocket from "./useAdminSocket.js";
 import { toast } from "react-toastify";
 
@@ -932,6 +933,7 @@ const AdminDashboard = () => {
               </div>
 
               <MyMatchesConfigSection />
+              <StripeConfigSection />
             </div>
           </div>
         )}

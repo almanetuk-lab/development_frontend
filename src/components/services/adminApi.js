@@ -100,6 +100,9 @@ updateMemberApproval: (data) =>
   getMyMatchesConfig: () => api.get('/api/settings/my-matches-config'),
   updateMyMatchesConfig: (data) => api.put('/api/settings/my-matches-config', data),
 
+  getStripeConfig: () => api.get('/api/settings/stripe-config'),
+  updateStripeConfig: (data) => api.put('/api/settings/stripe-config', data),
+
   // Get Audit Logs
   getAuditLogs: (params) => api.get('/api/admin/audit-logs', { params }),
 
