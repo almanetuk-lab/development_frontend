@@ -1,6 +1,7 @@
 import axios from "axios";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { toast } from "react-toastify";
 import AddNewPlan from "../admin/AddPlanForm";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:3435";
@@ -116,6 +117,7 @@ export default function AdminAddNewPlan() {
             fetchPlans();
         } catch (err) {
             console.error("Error saving plan:", err);
+            toast.error(err.response?.data?.error || err.response?.data?.message || "Failed to save plan. Please check all fields.");
         }
     };
 
