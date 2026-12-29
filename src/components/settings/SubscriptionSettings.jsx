@@ -11,6 +11,7 @@ export default function SubscriptionSettings() {
   });
   const [payments, setPayments] = useState([]);
   const [paymentsLoading, setPaymentsLoading] = useState(true);
+  const [customerPortalUrl, setCustomerPortalUrl] = useState("");
 
   useEffect(() => {
     const fetchPlanStatus = async () => {
@@ -43,7 +44,9 @@ export default function SubscriptionSettings() {
             try {
               const u = JSON.parse(currentUserStr);
               user_id = u.user_id || u.id;
-            } catch (e) {}
+            } catch {
+              // ignore malformed currentUser JSON
+            }
           }
         }
         if (!user_id) {
@@ -64,8 +67,26 @@ export default function SubscriptionSettings() {
       }
     };
 
+    const fetchPortalUrl = async () => {
+      try {
+        const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:3435";
+        const res = await fetch(`${API_BASE_URL}/payments/customer-portal`, {
+          credentials: "include",
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data?.customer_portal_url) {
+            setCustomerPortalUrl(data.customer_portal_url);
+          }
+        }
+      } catch (err) {
+        console.warn("Customer portal URL unavailable:", err.message);
+      }
+    };
+
     fetchPlanStatus();
     fetchPaymentHistory();
+    fetchPortalUrl();
   }, []);
 
   if (planStatus.loading) {
@@ -123,14 +144,25 @@ export default function SubscriptionSettings() {
               </div>
             </div>
 
-            <div className="mt-8">
+            <div className="mt-8 flex flex-wrap items-center gap-3">
               <button
                 onClick={() => navigate("/plans")}
-                className="px-5 py-2.5 text-white hover:opacity-95 rounded-xl font-bold text-sm shadow-sm transition duration-200 hover:-translate-y-0.5"
+                className="px-5 py-2.5 text-white hover:opacity-95 rounded-xl font-bold text-sm shadow-sm transition duration-200 hover:-translate-y-0.5 cursor-pointer"
                 style={{ backgroundColor: "#002060" }}
               >
                 {planStatus.active ? "Change Subscription" : "Upgrade Plan"}
               </button>
+              {customerPortalUrl && (
+                <a
+                  href={customerPortalUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-4 py-2.5 border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl font-semibold text-sm transition duration-200 inline-flex items-center gap-2"
+                >
+                  <i className="fa-solid fa-arrow-up-right-from-square text-xs text-slate-500"></i>
+                  View Receipts on Stripe
+                </a>
+              )}
             </div>
           </div>
         </div>

@@ -20,6 +20,7 @@ const FALLBACK_CONFIG = {
   terms_of_service_consent: false,
   billing_address_collection: "",
   payment_method_configuration: "",
+  customer_portal_url: "https://billing.stripe.com/p/login/5kQ9AVd8qe1lgsmfSQ0Jq00",
 };
 
 const TOGGLE_ITEMS = [
@@ -96,11 +97,26 @@ const StripeConfigSection = () => {
       return;
     }
 
+    const portalUrl = (config.customer_portal_url || "").trim();
+    if (portalUrl) {
+      try {
+        const parsed = new URL(portalUrl);
+        if (parsed.protocol !== "https:") {
+          toast.error("Customer Portal URL must start with https://");
+          return;
+        }
+      } catch {
+        toast.error("Customer Portal URL must be a valid https:// URL or left blank");
+        return;
+      }
+    }
+
     try {
       setSaving(true);
       const res = await adminAPI.updateStripeConfig({
         ...config,
         payment_method_configuration: pmc,
+        customer_portal_url: portalUrl,
       });
       if (res.data?.config) {
         setConfig(res.data.config);
@@ -240,6 +256,25 @@ const StripeConfigSection = () => {
             Optional <code className="text-slate-600">pmc_...</code> ID if overriding your Stripe Dashboard default payment config.
           </p>
         </div>
+      </div>
+
+      {/* Customer Portal URL */}
+      <div className="bg-white p-5 rounded-2xl border border-slate-100 shadow-xs space-y-2.5">
+        <label className="block text-xs font-bold text-slate-800">
+          Stripe Customer Portal Login URL (Optional)
+        </label>
+        <input
+          type="url"
+          placeholder="https://billing.stripe.com/p/login/..."
+          value={config.customer_portal_url ?? ""}
+          onChange={(e) =>
+            setConfig((prev) => ({ ...prev, customer_portal_url: e.target.value }))
+          }
+          className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 outline-none focus:bg-white focus:ring-2 focus:ring-slate-300"
+        />
+        <p className="text-[11px] text-slate-400 leading-relaxed">
+          Users see a &quot;View Invoices on Stripe&quot; button in Subscription Settings pointing here. Leave blank to hide the button.
+        </p>
       </div>
 
       {/* Add-On Feature Toggles */}
